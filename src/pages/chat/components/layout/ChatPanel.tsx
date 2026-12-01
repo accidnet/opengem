@@ -10,7 +10,7 @@ import type { AgentItem, Message } from "@/types/chat";
 type ChatPanelProps = {
   modeName: string;
   conversationLabel: string;
-  conversationModel: string;
+  conversationDetails?: string;
   conversationError: string;
   currentAgentId: string | null;
   isConversationBusy: boolean;
@@ -38,7 +38,7 @@ type ChatPanelProps = {
 export function ChatPanel({
   modeName,
   conversationLabel,
-  conversationModel,
+  conversationDetails,
   conversationError,
   currentAgentId,
   isConversationBusy,
@@ -216,7 +216,7 @@ export function ChatPanel({
       {workspaceView === "chat" && (
         <div className="conversation-target" aria-live="polite">
           <strong>{conversationLabel}</strong>
-          <span>{conversationModel}</span>
+          {conversationDetails && <span>{conversationDetails}</span>}
           {isConversationBusy && <span>처리 중…</span>}
         </div>
       )}
@@ -258,7 +258,9 @@ export function ChatPanel({
                 key={message.id}
                 message={message}
                 agent={agents.find((agent) =>
-                  currentAgentId ? agent.agentId === currentAgentId : agent.name === message.sender
+                  (message.agentId ?? currentAgentId)
+                    ? agent.agentId === (message.agentId ?? currentAgentId)
+                    : agent.name === message.sender
                 )}
                 onApprovePlan={onApprovePlan}
                 onModifyPlan={onModifyPlan}

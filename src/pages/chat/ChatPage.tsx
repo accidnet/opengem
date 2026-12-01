@@ -71,12 +71,13 @@ export function ChatPage() {
   const {
     activity,
     agents,
+    agentSessions,
     canSend,
-    clearContext,
     costPercent,
     currentSessionId,
     currentAgentId,
     conversationAgent,
+    participants,
     conversationError,
     unavailableReason,
     isConversationBusy,
@@ -126,12 +127,18 @@ export function ChatPage() {
     if (selectedAgentId && selectedAgentIndex < 0) setSelectedAgentId(null);
   }, [selectedAgentIndex, selectedAgentId]);
 
+  const showConversation = (agentId: string | null) => {
+    setWorkspaceView("chat");
+    setSelectedAgentId(agentId);
+    setOpenPanel(null);
+  };
+
   const openAgentConversation = async (agent: AgentItem) => {
-    if (await startAgentChat(agent)) {
-      setWorkspaceView("chat");
-      setSelectedAgentId(agent.agentId ?? null);
-      setOpenPanel(null);
-    }
+    if (await startAgentChat(agent)) showConversation(agent.agentId ?? null);
+  };
+
+  const openNewConversation = async (agentId: string | null) => {
+    if (await startNewChat(agentId)) showConversation(agentId);
   };
 
   useEffect(() => {
@@ -201,19 +208,14 @@ export function ChatPage() {
   return (
     <div className="app-shell">
       <AppHeader
-        isConversationBusy={isConversationBusy}
+        disableSessionActions={isConversationBusy || Boolean(currentAgentId && unavailableReason)}
         theme={theme}
         isLoggedIn={settings.loggedIn}
         sessionTitle={currentSessionTitle}
         hasActiveSession={Boolean(currentSessionId)}
-        onNewChat={async () => {
-          if (await startNewChat()) {
-            setWorkspaceView("chat");
-            setSelectedAgentId(null);
-          }
-        }}
+        onNewChat={() => void openNewConversation(currentAgentId)}
         onExportChat={exportChat}
-        onClearContext={clearContext}
+        onClearContext={() => void startNewChat(currentAgentId)}
         onThemeToggle={toggleTheme}
         openPanel={openPanel}
         onTogglePanel={(panel) => {
@@ -272,13 +274,19 @@ export function ChatPage() {
           onOpenSchedules={() => setScheduleEntry({})}
           onOpenPlugins={() => setPluginsOpen(true)}
           onAgentChat={(agent) => void openAgentConversation(agent)}
+          onNewAgentChat={(agent) => {
+            if (agent.agentId) void openNewConversation(agent.agentId);
+          }}
           isConversationBusy={isConversationBusy}
           currentAgentId={currentAgentId}
           modes={modes}
           selectedMode={selectedMode}
           openSelectedModeSignal={openSelectedModeSignal}
           onModeSelect={async (mode) => {
-            await selectOperationMode(mode);
+            if (!(await selectOperationMode(mode))) return;
+            setSelectedAgentId(null);
+            setWorkspaceView("chat");
+            setOpenPanel(null);
           }}
           onSaveModeSettings={saveOperationModeSettings}
           onSaveAgents={saveAgentsForSelectedMode}
@@ -286,11 +294,10 @@ export function ChatPage() {
           getModeProjectPaths={getModeProjectPaths}
           getModeDefaultModel={getModeDefaultModel}
           agents={agents}
+          agentSessions={agentSessions}
           sessionsByMode={sessionsByMode}
           onSessionSelect={async (session) => {
-            if (!(await handleSessionSelect(session))) return;
-            setOpenPanel(null);
-            setWorkspaceView("chat");
+            if (await handleSessionSelect(session)) showConversation(session.agentId ?? null);
           }}
           onSessionDelete={async (session) => {
             await handleSessionDelete(session);
@@ -317,9 +324,15 @@ export function ChatPage() {
         <ChatPanel
           modeName={selectedMode}
           conversationLabel={
-            currentAgentId ? (conversationAgent?.name ?? "삭제된 에이전트") : "일반 대화"
+            currentAgentId
+              ? `${conversationAgent?.name ?? "삭제된 에이전트"} 개별 대화`
+              : `${selectedMode} 전체 대화`
           }
-          conversationModel={conversationAgent?.model ?? ""}
+          conversationDetails={
+            currentAgentId
+              ? conversationAgent?.model
+              : participants.map((agent) => agent.name).join(", ")
+          }
           conversationError={conversationError || unavailableReason}
           currentAgentId={currentAgentId}
           isConversationBusy={isConversationBusy}
