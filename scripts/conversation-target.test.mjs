@@ -3,7 +3,7 @@ import test from "node:test";
 import { buildConversationMessages } from "../src/pages/chat/conversationHistory.ts";
 import {
   conversationDraftKey,
-  findLatestConversationSession,
+  sessionsForTarget,
   remapConversationDrafts,
   resolveConversationParticipants,
 } from "../src/pages/chat/conversationTarget.ts";
@@ -80,7 +80,7 @@ test("전체 대화에서 화자를 ID로 구분하고 이전 참여자의 답�
   ]);
 });
 
-test("모드와 에이전트가 모두 일치하는 최신 대화만 재개한다", () => {
+test("모드와 에이전트가 모두 일치하는 대화만 최근순으로 불러온다", () => {
   const sessions = [
     { id: "general", modeName: "A", agentId: null, updatedAt: 50 },
     { id: "old", modeName: "A", agentId: "designer", updatedAt: 10 },
@@ -88,12 +88,16 @@ test("모드와 에이전트가 모두 일치하는 최신 대화만 재개한�
     { id: "latest", modeName: "A", agentId: "designer", updatedAt: 20 },
     { id: "other-mode", modeName: "B", agentId: "designer", updatedAt: 100 },
   ];
-  assert.equal(findLatestConversationSession(sessions, "A", "designer").id, "latest");
-  assert.equal(findLatestConversationSession(sessions, "A", "missing"), undefined);
-  assert.equal(findLatestConversationSession(sessions, "A", null).id, "general");
-  assert.equal(findLatestConversationSession(sessions, "B", null), undefined);
+  assert.equal(sessionsForTarget(sessions, "A", "designer")[0].id, "latest");
+  assert.equal(sessionsForTarget(sessions, "A", "missing")[0], undefined);
+  assert.equal(sessionsForTarget(sessions, "A", null)[0].id, "general");
+  assert.equal(sessionsForTarget(sessions, "B", null)[0], undefined);
   const legacy = { id: "legacy", modeName: "A", updatedAt: 99 };
-  assert.equal(findLatestConversationSession([...sessions, legacy], "A", null), legacy);
+  assert.equal(sessionsForTarget([...sessions, legacy], "A", null)[0], legacy);
+  assert.deepEqual(
+    sessionsForTarget(sessions, "A", "designer").map((session) => session.id),
+    ["latest", "old"]
+  );
   assert.equal(sessions[0].id, "general");
 });
 

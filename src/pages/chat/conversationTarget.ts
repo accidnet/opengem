@@ -7,14 +7,15 @@ export function resolveConversationParticipants(agents: AgentItem[], agentId: st
   );
 }
 
-export function findLatestConversationSession(
+/** 대상이 기록되지 않은 이전 세션은 전체 대화로 복원합니다. */
+export function sessionsForTarget(
   sessions: SessionItem[],
   modeName: string,
   agentId: string | null
 ) {
   return sessions
     .filter((session) => session.modeName === modeName && (session.agentId ?? null) === agentId)
-    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function conversationDraftKey(

@@ -71,7 +71,7 @@ test("새 대화의 초안과 삭제 후 열리는 기록은 같은 참여 범�
   await expect(composer).toHaveValue("개별 메시지 초안");
   await expect(title).toHaveText("새 채팅");
 
-  const directHistory = page.getByRole("group", { name: "리뷰어 개별 대화 기록" });
+  const directHistory = page.getByRole("group", { name: "리뷰어 대화 목록" });
   await directHistory
     .getByRole("button", { name: /^review-new / })
     .first()
@@ -84,7 +84,7 @@ test("새 대화의 초안과 삭제 후 열리는 기록은 같은 참여 범�
   await expect(composer).toHaveValue("개별 메시지 초안");
 
   await page
-    .getByRole("group", { name: "삭제된 에이전트 대화 기록" })
+    .getByRole("group", { name: "삭제된 에이전트 대화 목록" })
     .getByRole("button", { name: /^archived / })
     .first()
     .click();

@@ -2,7 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Dispatch, SetStateAction } from "react";
 
 import { getChatSession } from "@/features/backend/api";
-import { findLatestConversationSession } from "@/pages/chat/conversationTarget";
+import { sessionsForTarget } from "@/pages/chat/conversationTarget";
 import {
   AGENTS,
   LLM_CONFIG,
@@ -143,8 +143,8 @@ export function createSessionModeController({
         (item.agentId ?? null) === agentId
     );
     // 작성 중인 새 대화가 있으면 같은 대상의 예전 기록으로 덮어쓰지 않습니다.
-    if (!session && !hasNewDraft(mode, agentId)) {
-      session = findLatestConversationSession(nextSessions, mode, agentId);
+    if (!session && preferredSessionId !== null && !hasNewDraft(mode, agentId)) {
+      session = sessionsForTarget(nextSessions, mode, agentId)[0];
     }
     const detail = session ? await getChatSession(session.id) : null;
     return { mode, agentId, nextSessions, nextModes, detail };
@@ -297,11 +297,7 @@ export function createSessionModeController({
 
       // 삭제한 대화와 같은 참여 범위에서만 다음 기록을 엽니다.
       const agentId = session.agentId ?? null;
-      const fallbackSession = findLatestConversationSession(
-        nextSessions,
-        session.modeName,
-        agentId
-      );
+      const fallbackSession = sessionsForTarget(nextSessions, session.modeName, agentId)[0];
       const detail = fallbackSession ? await getChatSession(fallbackSession.id) : null;
       if (detail) applySessionDetail(detail);
       else resetCurrentSession(session.modeName, agentId);
@@ -353,7 +349,7 @@ export function createSessionModeController({
           nextSelectedMode,
           nextModes,
           sameMode ? currentAgentId : null,
-          currentSessionId
+          sameMode ? currentSessionId : undefined
         ),
       ]);
       setModes(nextModes);

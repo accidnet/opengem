@@ -1,23 +1,26 @@
+import type { ReactNode } from "react";
+
 import { formatSessionTime } from "@/pages/chat/utils";
 import type { SessionItem } from "@/types/chat";
 
 type SessionListProps = {
-  sessions: SessionItem[];
-  label: string;
   id?: string;
-  isOpen?: boolean;
+  label: string;
+  isOpen: boolean;
+  sessions: SessionItem[];
   onSessionSelect: (session: SessionItem) => void | Promise<void>;
   onSessionDelete: (session: SessionItem) => void | Promise<void>;
+  children?: ReactNode;
 };
 
-/** 모드와 에이전트가 각각 자신의 기록에 같은 선택·삭제 동작을 사용합니다. */
 export function SessionList({
-  sessions,
-  label,
   id,
-  isOpen = true,
+  label,
+  isOpen,
+  sessions,
   onSessionSelect,
   onSessionDelete,
+  children,
 }: SessionListProps) {
   return (
     <div
@@ -25,8 +28,9 @@ export function SessionList({
       role="group"
       aria-label={label}
       className={`sub-session-list ${isOpen ? "is-open" : ""}`}
-      aria-hidden={!isOpen}
+      inert={!isOpen}
     >
+      {children}
       {sessions.map((session) => (
         <div
           key={session.id}
@@ -35,9 +39,9 @@ export function SessionList({
           <button
             type="button"
             className="session-row-main"
-            tabIndex={isOpen ? 0 : -1}
             aria-current={session.active ? "true" : undefined}
-            onClick={() => onSessionSelect(session)}
+            title={session.title}
+            onClick={() => void onSessionSelect(session)}
           >
             <span>{session.title}</span>
             <span>{formatSessionTime(session.updatedAt)}</span>
@@ -45,12 +49,11 @@ export function SessionList({
           <button
             type="button"
             className="session-row-delete"
-            tabIndex={isOpen ? 0 : -1}
             title="세션 삭제"
             aria-label={`${session.title} 세션 삭제`}
-            onClick={() => onSessionDelete(session)}
+            onClick={() => void onSessionDelete(session)}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
+            <span className="material-symbols-outlined" aria-hidden="true">
               delete
             </span>
           </button>

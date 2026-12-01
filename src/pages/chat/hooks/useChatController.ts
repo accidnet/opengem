@@ -40,7 +40,7 @@ export function useChatController({
   isInstallingRef,
 }: UseChatControllerParams) {
   const [messages, setMessages] = useState<Message[]>(SESSION_MESSAGES);
-  const [sessionsByMode, setSessionsByMode] = useState<Record<Mode, SessionItem[]>>({});
+  const [allSessionsByMode, setSessionsByMode] = useState<Record<Mode, SessionItem[]>>({});
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [currentAgentId, setCurrentAgentId] = useState<string | null>(null);
   const [conversationError, setConversationError] = useState("");
@@ -215,6 +215,21 @@ export function useChatController({
   };
 
   const activity = useMemo(() => buildActivityFromMessages(messages), [messages]);
+  // 전체 대화와 각 에이전트의 기록을 별도 목록으로 제공합니다.
+  const sessionsByMode = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(allSessionsByMode).map(([mode, sessions]) => [
+          mode,
+          sessions.filter((session) => !session.agentId),
+        ])
+      ),
+    [allSessionsByMode]
+  );
+  const agentSessions = useMemo(
+    () => (allSessionsByMode[selectedMode] ?? []).filter((session) => session.agentId),
+    [allSessionsByMode, selectedMode]
+  );
 
   const tokenPercent = useMemo(() => {
     return Math.max(5, Math.min(90, Math.round((resourceToken / 12000) * 100)));
@@ -340,11 +355,11 @@ export function useChatController({
     appendStatusMessage("계획 수정 요청을 남겼습니다.");
   };
 
-  const startNewChat = () => {
+  const startNewChat = (agentId: string | null = currentAgentId) => {
     return changeConversation(async () => {
       await refreshSessions(modes, null);
-      draftsRef.current.delete(conversationDraftKey(null, selectedMode, currentAgentId));
-      resetCurrentSession(selectedMode, currentAgentId);
+      draftsRef.current.delete(conversationDraftKey(null, selectedMode, agentId));
+      resetCurrentSession(selectedMode, agentId);
     });
   };
 
@@ -380,6 +395,7 @@ export function useChatController({
   return {
     activity,
     agents,
+    agentSessions,
     executionMode,
     setExecutionMode,
     cancelCodexTask,
@@ -387,7 +403,6 @@ export function useChatController({
     cancelComputerTask,
     isComputerRunning,
     canSend,
-    clearContext: startNewChat,
     costPercent,
     currentSessionId,
     currentAgentId,

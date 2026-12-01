@@ -30,9 +30,11 @@ export function ModeSection({
   onSessionDelete,
 }: ModeSectionProps) {
   return (
-    <section className="panel-block">
+    <section className="panel-block" aria-labelledby="operation-modes-label">
       <div className="section-head-with-action">
-        <h3 className="section-title">Operation Mode</h3>
+        <h3 id="operation-modes-label" className="section-title">
+          Operation Mode
+        </h3>
         <button className="small-icon-btn" type="button" title="모드 설정" onClick={onOpenSettings}>
           <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
             add

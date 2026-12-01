@@ -65,6 +65,8 @@ type LeftPanelProps = {
   getModeDefaultModel: (mode: Mode) => string;
   agents: AgentItem[];
   onAgentChat: (agent: AgentItem) => void;
+  onNewAgentChat: (agent: AgentItem) => void;
+  agentSessions: SessionItem[];
   isConversationBusy: boolean;
   currentAgentId: string | null;
   sessionsByMode: Record<Mode, SessionItem[]>;
@@ -86,6 +88,8 @@ export function LeftPanel({
   getModeDefaultModel,
   agents,
   onAgentChat,
+  onNewAgentChat,
+  agentSessions,
   isConversationBusy,
   currentAgentId,
   sessionsByMode,
@@ -842,11 +846,13 @@ export function LeftPanel({
           onSessionDelete={onSessionDelete}
         />
         <AgentsSection
+          key={selectedMode}
           agents={agents}
-          sessions={sessionsByMode[selectedMode] ?? []}
+          agentSessions={agentSessions}
+          onAgentChat={onAgentChat}
+          onNewAgentChat={onNewAgentChat}
           onSessionSelect={onSessionSelect}
           onSessionDelete={onSessionDelete}
-          onAgentChat={onAgentChat}
           currentAgentId={currentAgentId}
           onOpenSettings={openAgentSettings}
           quickEditAgentIndex={quickEditAgentIndex}
