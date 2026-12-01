@@ -333,6 +333,7 @@ export function ChatPage() {
           }
           conversationModel={conversationAgent?.model ?? ""}
           conversationError={conversationError || unavailableReason}
+          currentAgentId={currentAgentId}
           isConversationBusy={isConversationBusy}
           onStartAgentChat={(index) => {
             if (agents[index]) void openAgentConversation(agents[index]);

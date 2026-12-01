@@ -12,6 +12,7 @@ type ChatPanelProps = {
   conversationLabel: string;
   conversationModel: string;
   conversationError: string;
+  currentAgentId: string | null;
   isConversationBusy: boolean;
   onStartAgentChat: (index: number) => void;
   agents: AgentItem[];
@@ -39,6 +40,7 @@ export function ChatPanel({
   conversationLabel,
   conversationModel,
   conversationError,
+  currentAgentId,
   isConversationBusy,
   onStartAgentChat,
   agents,
@@ -255,6 +257,9 @@ export function ChatPanel({
               <MessageCard
                 key={message.id}
                 message={message}
+                agent={agents.find((agent) =>
+                  currentAgentId ? agent.agentId === currentAgentId : agent.name === message.sender
+                )}
                 onApprovePlan={onApprovePlan}
                 onModifyPlan={onModifyPlan}
               />
