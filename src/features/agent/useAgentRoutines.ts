@@ -1,11 +1,6 @@
 import { useEffect, useState, type RefObject, type MutableRefObject } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-import {
-  claimDueSchedules,
-  completeSchedule,
-  notifyAgentWorkspace,
-  type AgentScope,
-} from "./api";
+import { claimDueSchedules, completeSchedule, notifyAgentWorkspace, type AgentScope } from "./api";
 import { runSchedule } from "./runSchedule";
 
 export type RoutineNotice = AgentScope & { routineId: string; agentName: string; text: string };

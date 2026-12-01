@@ -28,9 +28,7 @@ export async function executeGoogleWorkspace(
   };
   if (plan.drive) {
     if (!connected("drive"))
-      outcomes.push(
-        "Google Drive가 연결되지 않았습니다. 플러그인에서 Drive를 연결해 주세요."
-      );
+      outcomes.push("Google Drive가 연결되지 않았습니다. 플러그인에서 Drive를 연결해 주세요.");
     else {
       try {
         const request = plan.drive;

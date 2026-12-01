@@ -111,11 +111,7 @@ export function AgentDetailPanel({
       )}
 
       {modeName && onOpenSchedules && (
-        <AgentWorkspacePanel
-          modeName={modeName}
-          agent={agent}
-          onOpenSchedules={onOpenSchedules}
-        />
+        <AgentWorkspacePanel modeName={modeName} agent={agent} onOpenSchedules={onOpenSchedules} />
       )}
 
       {capabilities.length > 0 && (
