@@ -12,7 +12,6 @@
 
 - 자세한 개발 환경 설정 가이드는 다음 [링크](docs/development-setup.md)를 참고하세요.
 - 개발 시에는 기본적으로 `pnpm`을 활용합니다.
-- Codex CLI 설치, 인증과 작업 공간 주의 사항은 [Codex CLI 가이드](docs/codex-cli.md)를 참고하세요.
 
 ### 1. 사전 설치
 
@@ -77,9 +76,9 @@ pnpm run tauri:dev
 
 ### 대화 작업 공간
 
-대화 화면에서 메시지를 작성하고 세션에 프로젝트 폴더를 연결할 수 있습니다.
+왼쪽에서 **오퍼레이션 모드**를 선택하면 그 모드의 활성 에이전트 모두가 참여하는 **전체 대화**가 열립니다. 에이전트 이름을 선택하거나 라운지의 팀원을 더블클릭하면 그 에이전트와의 **개별 대화**가 열립니다. 두 대화는 각자의 기록과 연결된 프로젝트 폴더를 사용합니다. [대화 범위와 저장 구조](docs/agent-workspace.md#대화-범위와-저장-구조)
 
-![메시지를 작성 중인 OpenGem 대화 화면](docs/screenshots/chat-compose.jpg)
+![출시 준비 모드의 전체 대화에서 기획자와 리뷰어가 각자 답변한 화면](docs/screenshots/operation-group-chat.png)
 
 ### 에이전트 설정
 
@@ -96,16 +95,10 @@ pnpm run tauri:dev
 
 GitHub의 **Actions → release → Run workflow**에서 `main`을 선택하고 배포 버전(예: `0.1.3`)과 대상 커밋 SHA를 입력합니다. SHA를 비우면 실행 시점의 main 커밋을 사용합니다. 선택한 커밋에 태그를 붙여 Windows 설치 파일을 빌드·공개하며, main에 버전 커밋이나 PR을 만들지 않습니다. 버전 주입, 재시도 및 서명키 관리 방법은 [릴리즈 가이드](docs/release.md)를 참고하세요.
 
-## 에이전트 기억과 Google 연동
+## 에이전트 기억과 Google 플러그인
 
-각 에이전트의 성격과 Markdown 기억을 따로 관리하고, 대화로 Gmail 새 메일 요약·일정 정리를 맡길 수 있습니다. Gmail·Drive·Calendar 연결은 사용자 메뉴의 **Google 연동**에서 서비스별로 설정합니다. Drive 문서를 검색·읽고 Calendar 일정을 조회하거나 초안을 검토해 등록할 수 있습니다. 반복 업무는 앱 실행 중 동작합니다.
+각 에이전트의 프롬프트와 Markdown 기억을 따로 관리하고, 대화로 Gmail 새 메일 요약·일정 정리를 맡길 수 있습니다. **플러그인**에서 Gmail, Google Drive, Google Calendar를 선택해 Google 계정으로 로그인합니다. Drive 문서를 검색하고 읽거나 Calendar 일정을 조회하고 초안을 검토해 등록할 수 있습니다. **예약**은 OpenGem이 실행 중일 때 동작합니다.
 
-- [에이전트 기억과 반복 업무 사용 안내](docs/agent-workspace.md)
+- [에이전트 기억과 모드·에이전트별 예약](docs/agent-workspace.md)
 - [Gmail 연결 설정](docs/email-setup.md)
-- [Google Drive·Calendar 연결과 사용](docs/google-workspace.md)
-
-## 컴퓨터 제어
-
-개별 에이전트 대화에서 **컴퓨터 제어** 모드를 선택하면, 지정한 Windows 창의 화면을 보고 클릭·입력·스크롤을 수행합니다. 기본적으로 동작마다 검토하며, 이번 요청의 일반 동작 자동 실행을 선택할 수 있습니다. 중지 버튼이나 F8로 멈춥니다. 이미지 입력을 지원하는 모델이 필요합니다.
-
-- [컴퓨터 제어 사용법과 구현 구조](docs/computer-use.md)
+- [Google 플러그인 연결과 사용](docs/google-workspace.md)

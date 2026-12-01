@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ComputerUseDialog } from "@/components/ComputerUseDialog";
 import { CalendarEventDraftDialog } from "@/components/CalendarEventDraftDialog";
 import type { CalendarEventDraft } from "@/features/agent/googleApi";
-import { EmailSettingsModal } from "@/components/EmailSettingsModal";
+import { PluginsDialog } from "@/components/PluginsDialog";
+import { SchedulesDialog, type ScheduleEntry } from "@/components/schedules/SchedulesDialog";
 import { useAgentRoutines } from "@/features/agent/useAgentRoutines";
 
 import { AppHeader } from "./components/layout/AppHeader";
 import { ChatPanel } from "./components/layout/ChatPanel";
 import { ProvidersSettingModal } from "./components/ProvidersSettingModal";
-import { LeftPanel } from "../../components/layout/LeftPanel";
-import { RightPanel } from "../../components/layout/RightPanel";
+import { LeftPanel } from "@/components/layout/LeftPanel";
+import { RightPanel } from "@/components/layout/RightPanel";
 import { AgentDetailPanel } from "@/components/AgentDetailPanel";
 import { TOOLS } from "@/features/app/config/appData";
-import { useAppController } from "../../hooks/useAppController";
-import { useAppUpdater } from "../../hooks/useAppUpdater";
+import { useAppController } from "@/hooks/useAppController";
+import { useAppUpdater } from "@/hooks/useAppUpdater";
 import { useChatController } from "./hooks/useChatController";
 import type { AgentItem } from "@/types/chat";
 
@@ -31,11 +31,9 @@ export function ChatPage() {
   const [openPanel, setOpenPanel] = useState<"left" | "right" | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [workspaceView, setWorkspaceView] = useState<"office" | "chat">("office");
-  const pendingAgentIdRef = useRef<string | null>(null);
-  const [agentPanelTab, setAgentPanelTab] = useState<"memory" | "reports">("memory");
-  const [agentPanelOpenCount, setAgentPanelOpenCount] = useState(0);
+  const [scheduleEntry, setScheduleEntry] = useState<ScheduleEntry | null>(null);
   const appUpdater = useAppUpdater();
-  const [emailSettingsOpen, setEmailSettingsOpen] = useState(false);
+  const [pluginsOpen, setPluginsOpen] = useState(false);
   const [calendarDraft, setCalendarDraft] = useState<CalendarEventDraft | null>(null);
   useEffect(() => {
     const showDraft = (event: Event) =>
@@ -73,18 +71,13 @@ export function ChatPage() {
   const {
     activity,
     agents,
-    executionMode,
-    setExecutionMode,
-    cancelCodexTask,
-    isCodexRunning,
-    cancelComputerTask,
-    isComputerRunning,
+    agentSessions,
     canSend,
-    clearContext,
     costPercent,
     currentSessionId,
     currentAgentId,
     conversationAgent,
+    participants,
     conversationError,
     unavailableReason,
     isConversationBusy,
@@ -127,21 +120,25 @@ export function ChatPage() {
   const selectedAgent = selectedAgentIndex >= 0 ? agents[selectedAgentIndex] : null;
 
   useEffect(() => {
-    setSelectedAgentId(pendingAgentIdRef.current);
-    pendingAgentIdRef.current = null;
+    setSelectedAgentId(null);
   }, [selectedMode]);
 
   useEffect(() => {
     if (selectedAgentId && selectedAgentIndex < 0) setSelectedAgentId(null);
   }, [selectedAgentIndex, selectedAgentId]);
 
+  const showConversation = (agentId: string | null) => {
+    setWorkspaceView("chat");
+    setSelectedAgentId(agentId);
+    setOpenPanel(null);
+  };
+
   const openAgentConversation = async (agent: AgentItem) => {
-    if (await startAgentChat(agent)) {
-      setAgentPanelTab("memory");
-      setWorkspaceView("chat");
-      setSelectedAgentId(agent.agentId ?? null);
-      setOpenPanel(null);
-    }
+    if (await startAgentChat(agent)) showConversation(agent.agentId ?? null);
+  };
+
+  const openNewConversation = async (agentId: string | null) => {
+    if (await startNewChat(agentId)) showConversation(agentId);
   };
 
   useEffect(() => {
@@ -211,19 +208,14 @@ export function ChatPage() {
   return (
     <div className="app-shell">
       <AppHeader
-        isConversationBusy={isConversationBusy}
+        disableSessionActions={isConversationBusy || Boolean(currentAgentId && unavailableReason)}
         theme={theme}
         isLoggedIn={settings.loggedIn}
         sessionTitle={currentSessionTitle}
         hasActiveSession={Boolean(currentSessionId)}
-        onNewChat={async () => {
-          if (await startNewChat()) {
-            setWorkspaceView("chat");
-            setSelectedAgentId(null);
-          }
-        }}
+        onNewChat={() => void openNewConversation(currentAgentId)}
         onExportChat={exportChat}
-        onClearContext={clearContext}
+        onClearContext={() => void startNewChat(currentAgentId)}
         onThemeToggle={toggleTheme}
         openPanel={openPanel}
         onTogglePanel={(panel) => {
@@ -234,7 +226,7 @@ export function ChatPage() {
           }
           setOpenPanel((current) => (current === panel ? null : panel));
         }}
-        onOpenEmailSettings={() => setEmailSettingsOpen(true)}
+        onOpenPlugins={() => setPluginsOpen(true)}
         onOpenPanelModal={() => setIsPanelModalOpen(true)}
       />
 
@@ -245,21 +237,10 @@ export function ChatPage() {
           </span>
           <button
             type="button"
-            disabled={isConversationBusy}
-            onClick={async () => {
+            onClick={() => {
               const notice = agentRoutines.notice;
               if (!notice) return;
-              if (notice.modeName !== selectedMode) {
-                pendingAgentIdRef.current = notice.agentId;
-                if (!(await selectOperationMode(notice.modeName))) {
-                  pendingAgentIdRef.current = null;
-                  return;
-                }
-              }
-              setAgentPanelTab("reports");
-              setAgentPanelOpenCount((count) => count + 1);
-              setSelectedAgentId(notice.agentId);
-              setOpenPanel("right");
+              setScheduleEntry({ routineId: notice.routineId });
               agentRoutines.clearNotice();
             }}
           >
@@ -290,14 +271,22 @@ export function ChatPage() {
           />
         )}
         <LeftPanel
+          onOpenSchedules={() => setScheduleEntry({})}
+          onOpenPlugins={() => setPluginsOpen(true)}
           onAgentChat={(agent) => void openAgentConversation(agent)}
+          onNewAgentChat={(agent) => {
+            if (agent.agentId) void openNewConversation(agent.agentId);
+          }}
           isConversationBusy={isConversationBusy}
           currentAgentId={currentAgentId}
           modes={modes}
           selectedMode={selectedMode}
           openSelectedModeSignal={openSelectedModeSignal}
           onModeSelect={async (mode) => {
-            await selectOperationMode(mode);
+            if (!(await selectOperationMode(mode))) return;
+            setSelectedAgentId(null);
+            setWorkspaceView("chat");
+            setOpenPanel(null);
           }}
           onSaveModeSettings={saveOperationModeSettings}
           onSaveAgents={saveAgentsForSelectedMode}
@@ -305,11 +294,10 @@ export function ChatPage() {
           getModeProjectPaths={getModeProjectPaths}
           getModeDefaultModel={getModeDefaultModel}
           agents={agents}
+          agentSessions={agentSessions}
           sessionsByMode={sessionsByMode}
           onSessionSelect={async (session) => {
-            if (!(await handleSessionSelect(session))) return;
-            setOpenPanel(null);
-            setWorkspaceView("chat");
+            if (await handleSessionSelect(session)) showConversation(session.agentId ?? null);
           }}
           onSessionDelete={async (session) => {
             await handleSessionDelete(session);
@@ -336,17 +324,17 @@ export function ChatPage() {
         <ChatPanel
           modeName={selectedMode}
           conversationLabel={
-            currentAgentId ? (conversationAgent?.name ?? "삭제된 에이전트") : "일반 대화"
+            currentAgentId
+              ? `${conversationAgent?.name ?? "삭제된 에이전트"} 개별 대화`
+              : `${selectedMode} 전체 대화`
           }
-          conversationModel={conversationAgent?.model ?? ""}
+          conversationDetails={
+            currentAgentId
+              ? conversationAgent?.model
+              : participants.map((agent) => agent.name).join(", ")
+          }
           conversationError={conversationError || unavailableReason}
-          executionMode={executionMode}
-          onExecutionModeChange={setExecutionMode}
-          canUseCodex={Boolean(currentAgentId)}
-          isCodexRunning={isCodexRunning}
-          onCancelCodex={cancelCodexTask}
-          isComputerRunning={isComputerRunning}
-          onCancelComputer={cancelComputerTask}
+          currentAgentId={currentAgentId}
           isConversationBusy={isConversationBusy}
           onStartAgentChat={(index) => {
             if (agents[index]) void openAgentConversation(agents[index]);
@@ -356,7 +344,6 @@ export function ChatPage() {
           onSelectAgent={(index) => {
             const agent = agents[index];
             if (!agent) return;
-            setAgentPanelTab("memory");
             setSelectedAgentId(agent.agentId ?? null);
             if (window.innerWidth <= 1280) setOpenPanel("right");
           }}
@@ -394,12 +381,20 @@ export function ChatPage() {
 
         {selectedAgent ? (
           <AgentDetailPanel
-            key={selectedMode + ":" + selectedAgent.agentId + ":" + agentPanelOpenCount}
-            initialWorkspaceTab={agentPanelTab}
+            key={selectedMode + ":" + selectedAgent.agentId}
             modeName={selectedMode}
-            onOpenEmailSettings={() => setEmailSettingsOpen(true)}
+            onOpenSchedules={() =>
+              setScheduleEntry({ modeName: selectedMode, agentId: selectedAgent.agentId })
+            }
             isConversationBusy={isConversationBusy}
             onStartChat={() => void openAgentConversation(selectedAgent)}
+            onSavePrompt={(prompt) =>
+              saveAgentsForSelectedMode(
+                agents.map((agent) =>
+                  agent.agentId === selectedAgentId ? { ...agent, prompt } : agent
+                )
+              )
+            }
             agent={selectedAgent}
             activity={activity}
             onClose={() => {
@@ -418,13 +413,22 @@ export function ChatPage() {
         )}
       </main>
 
-      <ComputerUseDialog />
       <CalendarEventDraftDialog
         draft={calendarDraft}
         onClose={() => setCalendarDraft(null)}
         onCreated={() => window.dispatchEvent(new Event("google-calendar-updated"))}
       />
-      <EmailSettingsModal open={emailSettingsOpen} onClose={() => setEmailSettingsOpen(false)} />
+      {scheduleEntry && (
+        <SchedulesDialog
+          entry={scheduleEntry}
+          modes={modes}
+          currentMode={selectedMode}
+          currentAgents={agents}
+          onClose={() => setScheduleEntry(null)}
+          onOpenPlugins={() => setPluginsOpen(true)}
+        />
+      )}
+      <PluginsDialog open={pluginsOpen} onClose={() => setPluginsOpen(false)} />
       <ProvidersSettingModal
         settings={settings}
         isOpen={isPanelModalOpen}

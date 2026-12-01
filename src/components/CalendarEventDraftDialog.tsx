@@ -78,9 +78,7 @@ function CalendarEventDraftContent({
         if (cancelled) return;
         const connection = settings.services.find((service) => service.service === "calendar");
         if (!connection?.connected || !connection.email)
-          throw new Error(
-            "Calendar 연결이 필요합니다. 전체 Google 연동에서 Calendar를 연결해 주세요."
-          );
+          throw new Error("Calendar 연결이 필요합니다. 플러그인에서 Calendar를 연결해 주세요.");
         if (connection.email !== draft.expectedAccountEmail)
           throw new Error(
             "Calendar 계정이 초안 작성 때와 다릅니다. 현재 계정을 확인한 뒤 새 초안을 작성해 주세요."

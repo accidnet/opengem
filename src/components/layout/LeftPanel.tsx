@@ -44,6 +44,8 @@ type QuickEditPopoverAnchor = {
 };
 
 type LeftPanelProps = {
+  onOpenSchedules: () => void;
+  onOpenPlugins: () => void;
   modes: readonly Mode[];
   selectedMode: Mode;
   openSelectedModeSignal: number;
@@ -65,6 +67,8 @@ type LeftPanelProps = {
   getModeDefaultModel: (mode: Mode) => string;
   agents: AgentItem[];
   onAgentChat: (agent: AgentItem) => void;
+  onNewAgentChat: (agent: AgentItem) => void;
+  agentSessions: SessionItem[];
   isConversationBusy: boolean;
   currentAgentId: string | null;
   sessionsByMode: Record<Mode, SessionItem[]>;
@@ -75,6 +79,8 @@ type LeftPanelProps = {
 };
 
 export function LeftPanel({
+  onOpenSchedules,
+  onOpenPlugins,
   modes,
   selectedMode,
   openSelectedModeSignal,
@@ -86,6 +92,8 @@ export function LeftPanel({
   getModeDefaultModel,
   agents,
   onAgentChat,
+  onNewAgentChat,
+  agentSessions,
   isConversationBusy,
   currentAgentId,
   sessionsByMode,
@@ -288,17 +296,8 @@ export function LeftPanel({
   };
 
   const handleModeClick = (mode: Mode) => {
-    const isSelected = selectedMode === mode;
-    if (!isSelected) {
-      void onModeSelect(mode);
-      setOpenModes((prev) => ({
-        ...prev,
-        [mode]: true,
-      }));
-      return;
-    }
-
-    toggleModeOpen(mode);
+    void onModeSelect(mode);
+    setOpenModes((prev) => ({ ...prev, [mode]: true }));
   };
 
   const handleCreateMode = () => {
@@ -833,6 +832,20 @@ export function LeftPanel({
           <span>에이전트와 함께 만드는 곳</span>
         </div>
       </div>
+      <nav className="workspace-shortcuts" aria-label="작업 공간 도구">
+        <button type="button" onClick={onOpenSchedules}>
+          <span className="material-symbols-outlined" aria-hidden="true">
+            schedule
+          </span>
+          예약
+        </button>
+        <button type="button" onClick={onOpenPlugins}>
+          <span className="material-symbols-outlined" aria-hidden="true">
+            extension
+          </span>
+          플러그인
+        </button>
+      </nav>
       <fieldset
         disabled={isConversationBusy}
         style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
@@ -840,17 +853,24 @@ export function LeftPanel({
         <ModeSection
           modes={modes}
           selectedMode={selectedMode}
+          currentAgentId={currentAgentId}
           openModes={openModes}
           getModeIcon={getModeIcon}
           sessionsByMode={sessionsByMode}
           onModeClick={handleModeClick}
+          onToggleMode={toggleModeOpen}
           onOpenSettings={openModeSettings}
           onSessionSelect={onSessionSelect}
           onSessionDelete={onSessionDelete}
         />
         <AgentsSection
+          key={selectedMode}
           agents={agents}
+          agentSessions={agentSessions}
           onAgentChat={onAgentChat}
+          onNewAgentChat={onNewAgentChat}
+          onSessionSelect={onSessionSelect}
+          onSessionDelete={onSessionDelete}
           currentAgentId={currentAgentId}
           onOpenSettings={openAgentSettings}
           quickEditAgentIndex={quickEditAgentIndex}

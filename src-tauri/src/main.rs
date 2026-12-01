@@ -6,7 +6,6 @@ mod migrations;
 mod repositories;
 
 use app_state::AppState;
-use commands::codex::CodexTasks;
 use dotenvy::from_path_override;
 use migrations::run_migrations;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -372,7 +371,6 @@ fn main() {
                 Box::<dyn std::error::Error>::from(error)
             })?;
 
-            app_handle.manage(CodexTasks::default());
             app_handle.manage(commands::settings::ChatgptLogin::default());
             app_handle.manage(AppState {
                 db_path: db_path.clone(),
@@ -387,12 +385,6 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::computer::list_computer_windows,
-            commands::computer::get_computer_status,
-            commands::computer::start_computer_session,
-            commands::computer::observe_computer_session,
-            commands::computer::act_computer_session,
-            commands::computer::stop_computer_session,
             commands::google_auth::get_google_settings,
             commands::google_auth::save_google_settings,
             commands::google_auth::begin_google_login,
@@ -411,8 +403,12 @@ fn main() {
             commands::agent_workspace::set_agent_routine_enabled,
             commands::agent_workspace::run_agent_routine_now,
             commands::agent_workspace::delete_agent_routine,
-            commands::agent_workspace::claim_due_email_routines,
-            commands::agent_workspace::complete_email_routine,
+            commands::agent_workspace::claim_due_schedules,
+            commands::agent_workspace::schedules::list_schedules,
+            commands::agent_workspace::schedules::save_schedule,
+            commands::agent_workspace::schedules::change_schedule,
+            commands::agent_workspace::schedules::list_schedule_reports,
+            commands::agent_workspace::complete_schedule,
             commands::agent_workspace::list_agent_reports,
             commands::agent_workspace::get_email_routine_seen_ids,
             commands::email::get_email_settings,
@@ -421,8 +417,6 @@ fn main() {
             commands::email::cancel_email_login,
             commands::email::disconnect_email,
             commands::email::fetch_email_digest_messages,
-            commands::codex::run_codex_task,
-            commands::codex::cancel_codex_task,
             commands::characters::list_characters,
             commands::characters::save_character,
             commands::characters::delete_character,

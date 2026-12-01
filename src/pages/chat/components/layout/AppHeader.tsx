@@ -8,7 +8,7 @@ import "./AppHeader.css";
 import type { ThemeMode } from "@/types/chat";
 
 type AppHeaderProps = {
-  isConversationBusy: boolean;
+  disableSessionActions: boolean;
   theme: ThemeMode;
   isLoggedIn: boolean;
   sessionTitle: string;
@@ -18,13 +18,13 @@ type AppHeaderProps = {
   onClearContext: () => void;
   onThemeToggle: () => void;
   onOpenPanelModal: () => void;
-  onOpenEmailSettings: () => void;
+  onOpenPlugins: () => void;
   openPanel: "left" | "right" | null;
   onTogglePanel: (panel: "left" | "right") => void;
 };
 
 export function AppHeader({
-  isConversationBusy,
+  disableSessionActions,
   theme,
   isLoggedIn,
   sessionTitle,
@@ -34,7 +34,7 @@ export function AppHeader({
   onClearContext,
   onThemeToggle,
   onOpenPanelModal,
-  onOpenEmailSettings,
+  onOpenPlugins,
   openPanel,
   onTogglePanel,
 }: AppHeaderProps) {
@@ -120,7 +120,7 @@ export function AppHeader({
           type="button"
           title="새 채팅 시작"
           onClick={onNewChat}
-          disabled={isConversationBusy}
+          disabled={disableSessionActions}
         >
           <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
             add
@@ -150,7 +150,7 @@ export function AppHeader({
           className="icon-btn"
           title="Clear Context"
           onClick={onClearContext}
-          disabled={isConversationBusy}
+          disabled={disableSessionActions}
         >
           <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
             delete_sweep
@@ -211,10 +211,10 @@ export function AppHeader({
                 role="menuitem"
                 onClick={() => {
                   setIsProfileMenuOpen(false);
-                  onOpenEmailSettings();
+                  onOpenPlugins();
                 }}
               >
-                Google 연동
+                플러그인
               </button>
             </div>
           )}
